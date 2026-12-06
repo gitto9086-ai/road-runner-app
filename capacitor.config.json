@@ -1,0 +1,6 @@
+{
+  "appId": "com.imas.roadrunner",
+  "appName": "Road Runner",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
