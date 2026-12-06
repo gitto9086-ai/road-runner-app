@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Road Runner</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      touch-action: none;
+      user-select: none;
+    }
+    body {
+      background: #111318;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, sans-serif;
+      color: #ffffff;
+    }
+    .game-wrapper {
+      width: 100vw;
+      max-width: 420px;
+      aspect-ratio: 720 / 1280;
+      position: relative;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.65);
+      border-radius: 14px;
+      overflow: hidden;
+      background: #1c2230;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .hud-top {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.7);
+      z-index: 2;
+    }
+    .hud-actions {
+      position: absolute;
+      top: 48px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      z-index: 2;
+    }
+    .pill {
+      background: rgba(15, 20, 30, 0.84);
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    .hud-btn {
+      border: none;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .hud-btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+    .hud-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .shop-trigger {
+      background: #facc15;
+      color: #1c1917;
+      box-shadow: 0 2px 8px rgba(250, 204, 21, 0.35);
+    }
+    .bubble-trigger {
+      background: #38bdf8;
+      color: #082f49;
+      box-shadow: 0 2px 8px rgba(56, 189, 248, 0.35);
+    }
+    .help-trigger {
+      background: #334155;
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(10, 14, 22, 0.88);
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      padding: 20px;
+      text-align: center;
+      z-index: 4;
+    }
+    .overlay.show {
+      display: flex;
+    }
+    .overlay h2 {
+      font-size: 24px;
+      color: #f87171;
+    }
+    .overlay p {
+      font-size: 14px;
+      color: #cbd5e1;
+    }
+    .btn {
+      width: 100%;
+      max-width: 240px;
+      background: #22c55e;
+      color: #07140b;
+      border: none;
+      padding: 11px 18px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn.revive {
+      background: #38bdf8;
+      color: #082f49;
+    }
+    .btn.secondary {
+      background: #334155;
+      color: #f8fafc;
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 320px;
+      background: #1e293b;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-header h3 {
+      font-size: 18px;
+      color: #facc15;
+    }
+    .close-btn {
+      background: #334155;
+      color: #fff;
+      border: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .pack-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .pack-item {
+      background: #0f172a;
+      border: 1px solid rgba(250, 204, 21, 0.28);
+      border-radius: 10px;
+      padding: 10px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      color: #fff;
+    }
+    .pack-item:active {
+      transform: scale(0.96);
+    }
+    .pack-coins {
+      font-size: 14px;
+      font-weight: 800;
+      color: #facc15;
+    }
+    .pack-price {
+      font-size: 12px;
+      font-weight: 700;
+      background: #22c55e;
+      color: #052e16;
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+    .email-box {
+      background: #0f172a;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #7dd3fc;
+      user-select: text;
+      word-break: break-all;
+    }
+    .toast {
+      position: absolute;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.95);
+      color: #facc15;
+      border: 1px solid rgba(250, 204, 21, 0.4);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 6;
+      white-space: nowrap;
+    }
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="game-wrapper">
+    <div class="hud-top">
+      <div class="pill">Coins: <span id="coinText">0</span></div>
+      <div class="pill" id="bubbleStatusPill" style="display:none; color:#7dd3fc; border-color:rgba(56,189,248,0.5);">
+        Bubble: <span id="bubbleTimerText">10.0</span>s
+      </div>
+      <div class="pill">Lane: <span id="laneText">2</span></div>
+    </div>
+
+    <div class="hud-actions">
+      <button id="bubbleBtn" class="hud-btn bubble-trigger">Bubble (50)</button>
+      <button id="openShopBtn" class="hud-btn shop-trigger">+ Shop</button>
+      <button id="openHelpBtn" class="hud-btn help-trigger">Help</button>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="gameOverOverlay" class="overlay">
+      <h2>Caught by Chingum!</h2>
+      <p>Available Coins: <strong id="finalCoinText">0</strong></p>
+      <button id="reviveBtn" class="btn revive">Revive (50 Coins)</button>
+      <button id="shopFromOverBtn" class="btn secondary">Buy More Coins</button>
+      <button id="restartBtn" class="btn">Play Again</button>
+    </div>
+
+    <!-- Coin Shop Overlay -->
+    <div id="shopOverlay" class="overlay">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Road Runner Shop</h3>
+          <button id="closeShopBtn" class="close-btn">✕</button>
+        </div>
+        <p style="font-size: 12px; color: #94a3b8;">Consumable Coin Packs</p>
+        <div id="packGrid" class="pack-grid"></div>
+      </div>
+    </div>
+
+    <!-- Help Overlay -->
+    <div id="helpOverlay" class="overlay">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Help & Support</h3>
+          <button id="closeHelpBtn" class="close-btn">✕</button>
+        </div>
+        <p style="font-size: 13px; color: #cbd5e1; line-height: 1.5;">
+          Road Runner খেলতে বা কয়েন/অন্য কোনো সমস্যায় পড়লে নিচের ইমেইলে যোগাযোগ করো:
+        </p>
+        <div id="supportEmailText" class="email-box">gitto9086@gmail.com</div>
+        <button id="copyEmailBtn" class="btn revive" style="max-width:100%;">Copy Email</button>
+      </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <canvas id="gameCanvas" width="720" height="1280"></canvas>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const coinText = document.getElementById("coinText");
+    const laneText = document.getElementById("laneText");
+    const finalCoinText = document.getElementById("finalCoinText");
+    const bubbleStatusPill = document.getElementById("bubbleStatusPill");
+    const bubbleTimerText = document.getElementById("bubbleTimerText");
+
+    const gameOverOverlay = document.getElementById("gameOverOverlay");
+    const shopOverlay = document.getElementById("shopOverlay");
+    const helpOverlay = document.getElementById("helpOverlay");
+    const packGrid = document.getElementById("packGrid");
+
+    const bubbleBtn = document.getElementById("bubbleBtn");
+    const reviveBtn = document.getElementById("reviveBtn");
+    const restartBtn = document.getElementById("restartBtn");
+    const openShopBtn = document.getElementById("openShopBtn");
+    const closeShopBtn = document.getElementById("closeShopBtn");
+    const shopFromOverBtn = document.getElementById("shopFromOverBtn");
+    const openHelpBtn = document.getElementById("openHelpBtn");
+    const closeHelpBtn = document.getElementById("closeHelpBtn");
+    const copyEmailBtn = document.getElementById("copyEmailBtn");
+    const toastEl = document.getElementById("toast");
+
+    const APP_NAME = "Road Runner";
+    const PACKAGE_ID = "com.imas.roadrunner";
+    const SUPPORT_EMAIL = "gitto9086@gmail.com";
+    const LANES = [180, 360, 540];
+    const REVIVE_COST = 50;
+    const BUBBLE_COST = 50;
+    const BUBBLE_DURATION = 10.0;
+
+    const COIN_PACKS = [
+      { id: "coins_100", coins: 100, price: "$1.01" },
+      { id: "coins_200", coins: 200, price: "$2.01" },
+      { id: "coins_300", coins: 300, price: "$3.01" },
+      { id: "coins_400", coins: 400, price: "$4.01" },
+      { id: "coins_600", coins: 600, price: "$6.01" },
+      { id: "coins_800", coins: 800, price: "$8.01" },
+      { id: "coins_1000", coins: 1000, price: "$10.01" }
+    ];
+
+    let currentLane = 2;
+    let playerCoins = Number(localStorage.getItem("runner_coins") || 0);
+    let gameSpeed = 420;
+    let isGameOver = false;
+    let isPaused = false;
+    let shieldTimer = 0;
+    let bubbleTimer = 0;
+    let runTime = 0;
+
+    const player = {
+      x: LANES[currentLane - 1],
+      y: 680,
+      width: 84,
+      height: 118
+    };
+
+    const johns = [];
+    const chingums = [];
+
+    let stripeOffset = 0;
+    let johnSpawnTimer = 0;
+    let chingumSpawnTimer = 0;
+    let toastTimeout = null;
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toastEl.classList.remove("show");
+      }, 1800);
+    }
+
+    function saveCoins() {
+      localStorage.setItem("runner_coins", String(playerCoins));
+    }
+
+    function updateHud() {
+      coinText.textContent = playerCoins;
+      laneText.textContent = currentLane;
+      finalCoinText.textContent = playerCoins;
+      reviveBtn.disabled = playerCoins < REVIVE_COST;
+      bubbleBtn.disabled = playerCoins < BUBBLE_COST || isGameOver || bubbleTimer > 0;
+
+      if (bubbleTimer > 0) {
+        bubbleStatusPill.style.display = "block";
+        bubbleTimerText.textContent = bubbleTimer.toFixed(1);
+      } else {
+        bubbleStatusPill.style.display = "none";
+      }
+    }
+
+    function activateBubble() {
+      if (isGameOver || isPaused || bubbleTimer > 0 || playerCoins < BUBBLE_COST) return;
+      playerCoins -= BUBBLE_COST;
+      saveCoins();
+      bubbleTimer = BUBBLE_DURATION;
+      updateHud();
+      showToast("Bubble ON for 10s! Chingum can't touch you");
+    }
+
+    bubbleBtn.addEventListener("click", activateBubble);
+
+    function grantCoinsForProduct(productId) {
+      const pack = COIN_PACKS.find((item) => item.id === productId);
+      if (!pack) return;
+      playerCoins += pack.coins;
+      saveCoins();
+      updateHud();
+      showToast(`+${pack.coins} Coins Added (${pack.id})`);
+    }
+
+    // Android/Play Billing ব্রিজ থেকে পেমেন্ট সফল হলে এই ফাংশন কল করা যাবে
+    window.onBillingPurchaseSuccess = function (productId) {
+      grantCoinsForProduct(productId);
+    };
+
+    window.onBillingPurchaseFailed = function (reasonMessage) {
+      showToast(reasonMessage || "Purchase cancelled");
+    };
+
+    async function purchaseCoinPack(pack) {
+      try {
+        const iap = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.InAppPurchase;
+
+        // @capacitor-community/in-app-purchases এর মাধ্যমে Google Play Billing (অফার ও ডিসকাউন্টসহ)
+        if (iap && typeof iap.purchase === "function") {
+          const result = await iap.purchase({
+            productId: pack.id,
+            productType: "inapp"
+          });
+          if (result) {
+            grantCoinsForProduct(pack.id);
+          }
+          return;
+        }
+
+        // কাস্টম Android WebView / Capacitor ব্রিজ থাকলে নেটিভ Billing কল করবে
+        if (window.RoadRunnerBilling && typeof window.RoadRunnerBilling.buyProduct === "function") {
+          window.RoadRunnerBilling.buyProduct(pack.id);
+          return;
+        }
+
+        if (
+          window.Capacitor &&
+          window.Capacitor.Plugins &&
+          window.Capacitor.Plugins.RoadRunnerBilling &&
+          typeof window.Capacitor.Plugins.RoadRunnerBilling.buyProduct === "function"
+        ) {
+          window.Capacitor.Plugins.RoadRunnerBilling.buyProduct({ productId: pack.id });
+          return;
+        }
+
+        // ব্রাউজার / লোকাল টেস্টের জন্য সরাসরি কয়েন যোগ
+        grantCoinsForProduct(pack.id);
+      } catch (err) {
+        showToast((err && err.message) || "Purchase cancelled");
+      }
+    }
+
+    function renderShop() {
+      packGrid.innerHTML = "";
+      COIN_PACKS.forEach((pack) => {
+        const btn = document.createElement("button");
+        btn.className = "pack-item";
+        btn.innerHTML = `
+          <span class="pack-coins">${pack.coins} Coins</span>
+          <span class="pack-price">${pack.price}</span>
+        `;
+        btn.addEventListener("click", () => purchaseCoinPack(pack));
+        packGrid.appendChild(btn);
+      });
+    }
+
+    function openShop() {
+      isPaused = true;
+      shopOverlay.classList.add("show");
+    }
+
+    function closeShop() {
+      shopOverlay.classList.remove("show");
+      if (!isGameOver && !helpOverlay.classList.contains("show")) {
+        isPaused = false;
+      }
+    }
+
+    function openHelp() {
+      isPaused = true;
+      helpOverlay.classList.add("show");
+    }
+
+    function closeHelp() {
+      helpOverlay.classList.remove("show");
+      if (!isGameOver && !shopOverlay.classList.contains("show")) {
+        isPaused = false;
+      }
+    }
+
+    openShopBtn.addEventListener("click", openShop);
+    shopFromOverBtn.addEventListener("click", openShop);
+    closeShopBtn.addEventListener("click", closeShop);
+
+    openHelpBtn.addEventListener("click", openHelp);
+    closeHelpBtn.addEventListener("click", closeHelp);
+
+    copyEmailBtn.addEventListener("click", async () => {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(SUPPORT_EMAIL);
+        }
+      } catch (e) {}
+      showToast(`Email: ${SUPPORT_EMAIL}`);
+    });
+
+    function moveLane(delta) {
+      if (isGameOver || isPaused) return;
+      const nextLane = currentLane + delta;
+      if (nextLane >= 1 && nextLane <= 3) {
+        currentLane = nextLane;
+        updateHud();
+      }
+    }
+
+    function spawnJohn() {
+      const laneIdx = Math.floor(Math.random() * 3);
+      johns.push({
+        lane: laneIdx + 1,
+        x: LANES[laneIdx],
+        y: -60,
+        width: 72,
+        height: 92,
+        value: 1
+      });
+    }
+
+    function spawnChingum() {
+      const laneIdx = Math.floor(Math.random() * 3);
+      const x = LANES[laneIdx];
+      const tooCloseToJohn = johns.some(
+        (j) => Math.abs(j.x - x) < 40 && j.y < 160
+      );
+      if (tooCloseToJohn) return;
+
+      chingums.push({
+        lane: laneIdx + 1,
+        x,
+        y: -75,
+        width: 88,
+        height: 112
+      });
+    }
+
+    function rectsOverlap(a, b) {
+      const aLeft = a.x - a.width / 2;
+      const aRight = a.x + a.width / 2;
+      const aTop = a.y - a.height / 2;
+      const aBottom = a.y + a.height / 2;
+
+      const bLeft = b.x - b.width / 2;
+      const bRight = b.x + b.width / 2;
+      const bTop = b.y - b.height / 2;
+      const bBottom = b.y + b.height / 2;
+
+      return (
+        aLeft < bRight &&
+        aRight > bLeft &&
+        aTop < bBottom &&
+        aBottom > bTop
+      );
+    }
+
+    function triggerGameOver() {
+      isGameOver = true;
+      updateHud();
+      gameOverOverlay.classList.add("show");
+    }
+
+    function revivePlayer() {
+      if (playerCoins < REVIVE_COST) return;
+      playerCoins -= REVIVE_COST;
+      saveCoins();
+      isGameOver = false;
+      isPaused = false;
+      shieldTimer = 2.0;
+      chingums.length = 0;
+      gameOverOverlay.classList.remove("show");
+      updateHud();
+      showToast("Revived! 2s Shield Active");
+    }
+
+    function resetRun() {
+      isGameOver = false;
+      isPaused = false;
+      shieldTimer = 0;
+      bubbleTimer = 0;
+      currentLane = 2;
+      player.x = LANES[currentLane - 1];
+      gameSpeed = 420;
+      johns.length = 0;
+      chingums.length = 0;
+      johnSpawnTimer = 0.4;
+      chingumSpawnTimer = 1.0;
+      gameOverOverlay.classList.remove("show");
+      updateHud();
+    }
+
+    reviveBtn.addEventListener("click", revivePlayer);
+    restartBtn.addEventListener("click", resetRun);
+
+    let touchStartX = null;
+    let touchStartY = null;
+    const SWIPE_THRESHOLD = 35;
+
+    canvas.addEventListener("touchstart", (e) => {
+      const touch = e.touches[0];
+      touchStartX = touch.clientX;
+      touchStartY = touch.clientY;
+    }, { passive: true });
+
+    canvas.addEventListener("touchend", (e) => {
+      if (touchStartX === null || touchStartY === null) return;
+      const touch = e.changedTouches[0];
+      const dx = touch.clientX - touchStartX;
+      const dy = touch.clientY - touchStartY;
+
+      if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > SWIPE_THRESHOLD) {
+        if (dx < 0) moveLane(-1);
+        else moveLane(1);
+      }
+
+      touchStartX = null;
+      touchStartY = null;
+    }, { passive: true });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") moveLane(-1);
+      if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") moveLane(1);
+    });
+
+    function update(dt) {
+      if (isGameOver || isPaused) return;
+
+      runTime += dt;
+
+      if (shieldTimer > 0) {
+        shieldTimer = Math.max(0, shieldTimer - dt);
+      }
+
+      if (bubbleTimer > 0) {
+        bubbleTimer = Math.max(0, bubbleTimer - dt);
+        updateHud();
+      }
+
+      gameSpeed = Math.min(820, gameSpeed + 8 * dt);
+      stripeOffset = (stripeOffset + gameSpeed * dt) % 120;
+
+      const targetX = LANES[currentLane - 1];
+      const smoothFactor = 1 - Math.exp(-18 * dt);
+      player.x += (targetX - player.x) * smoothFactor;
+
+      johnSpawnTimer -= dt;
+      if (johnSpawnTimer <= 0) {
+        spawnJohn();
+        johnSpawnTimer = 0.85 + Math.random() * 0.55;
+      }
+
+      chingumSpawnTimer -= dt;
+      if (chingumSpawnTimer <= 0) {
+        spawnChingum();
+        chingumSpawnTimer = 1.15 + Math.random() * 0.65;
+      }
+
+      const playerBox = {
+        x: player.x,
+        y: player.y,
+        width: player.width * 0.78,
+        height: player.height * 0.82
+      };
+
+      for (let i = johns.length - 1; i >= 0; i--) {
+        const j = johns[i];
+        j.y += gameSpeed * dt;
+
+        const johnBox = {
+          x: j.x,
+          y: j.y,
+          width: j.width * 0.88,
+          height: j.height * 0.88
+        };
+
+        if (rectsOverlap(playerBox, johnBox)) {
+          playerCoins += j.value;
+          saveCoins();
+          updateHud();
+          johns.splice(i, 1);
+          continue;
+        }
+
+        if (j.y > canvas.height + 90) {
+          johns.splice(i, 1);
+        }
+      }
+
+      for (let i = chingums.length - 1; i >= 0; i--) {
+        const ch = chingums[i];
+        ch.y += gameSpeed * dt;
+
+        const chingumBox = {
+          x: ch.x,
+          y: ch.y,
+          width: ch.width * 0.82,
+          height: ch.height * 0.82
+        };
+
+        if (bubbleTimer <= 0 && shieldTimer <= 0 && rectsOverlap(playerBox, chingumBox)) {
+          triggerGameOver();
+          return;
+        }
+
+        if (ch.y > canvas.height + 110) {
+          chingums.splice(i, 1);
+        }
+      }
+    }
+
+    function drawMotu(x, y) {
+      const bob = Math.sin(runTime * 14) * 4;
+      const legSwing = Math.sin(runTime * 14) * 8;
+      const armSwing = -legSwing * 0.35;
+
+      ctx.save();
+      ctx.translate(x, y + bob);
+
+      if (shieldTimer > 0) {
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 66, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = "#1d4ed8";
+      ctx.fillRect(-20, 26 + legSwing * 0.4, 15, 22);
+      ctx.fillRect(5, 26 - legSwing * 0.4, 15, 22);
+
+      ctx.fillStyle = "#111827";
+      ctx.beginPath();
+      ctx.roundRect(-23, 45 + legSwing * 0.4, 20, 11, 5);
+      ctx.roundRect(3, 45 - legSwing * 0.4, 20, 11, 5);
+      ctx.fill();
+
+      ctx.fillStyle = "#f97316";
+      ctx.beginPath();
+      ctx.ellipse(0, 12, 34, 26, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#9a3412";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      ctx.save();
+      ctx.translate(-28, 4);
+      ctx.rotate(armSwing * 0.03);
+
+      ctx.strokeStyle = "#fdba74";
+      ctx.lineWidth = 9;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-14, -10);
+      ctx.stroke();
+
+      ctx.save();
+      ctx.translate(-15, -11);
+      ctx.rotate(-0.65);
+
+      ctx.fillStyle = "#5c2d16";
+      ctx.beginPath();
+      ctx.roundRect(-4, 0, 8, 12, 3);
+      ctx.fill();
+
+      ctx.fillStyle = "#eab308";
+      ctx.fillRect(-7, -2, 14, 3);
+
+      ctx.fillStyle = "#e2e8f0";
+      ctx.beginPath();
+      ctx.moveTo(-4, -2);
+      ctx.lineTo(4, -2);
+      ctx.lineTo(2, -26);
+      ctx.lineTo(-4, -20);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.restore();
+      ctx.restore();
+
+      ctx.strokeStyle = "#fdba74";
+      ctx.lineWidth = 9;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(28, 4);
+      ctx.lineTo(40, 14 + legSwing * 0.3);
+      ctx.stroke();
+
+      ctx.fillStyle = "#fdba74";
+      ctx.beginPath();
+      ctx.arc(0, -24, 27, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#9a3412";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      ctx.strokeStyle = "#3f2e21";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, -24, 26, Math.PI * 1.18, Math.PI * 1.82);
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(-9, -28, 7, 0, Math.PI * 2);
+      ctx.arc(9, -28, 7, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.arc(-8, -28, 3, 0, Math.PI * 2);
+      ctx.arc(8, -28, 3, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#292524";
+      ctx.beginPath();
+      ctx.ellipse(-9, -15, 10, 4.5, -0.15, 0, Math.PI * 2);
+      ctx.ellipse(9, -15, 10, 4.5, 0.15, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (bubbleTimer > 0) {
+        const bubbleRadius = 78;
+        const grad = ctx.createRadialGradient(-18, -22, 10, 0, 0, bubbleRadius);
+        grad.addColorStop(0, "rgba(224, 242, 254, 0.36)");
+        grad.addColorStop(0.7, "rgba(56, 189, 248, 0.22)");
+        grad.addColorStop(1, "rgba(125, 211, 252, 0.65)");
+
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, bubbleRadius, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = "#bae6fd";
+        ctx.lineWidth = 4;
+        ctx.stroke();
+
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.75)";
+        ctx.lineWidth = 3;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.arc(0, 0, bubbleRadius - 12, Math.PI * 1.15, Math.PI * 1.45);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    function drawJohn(x, y) {
+      const wobble = Math.sin(runTime * 10 + y * 0.02) * 3;
+      ctx.save();
+      ctx.translate(x, y + wobble);
+
+      ctx.strokeStyle = "rgba(250, 204, 21, 0.65)";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 2, 42, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = "#dc2626";
+      ctx.beginPath();
+      ctx.roundRect(-22, 6, 44, 32, 10);
+      ctx.fill();
+      ctx.strokeStyle = "#7f1d1d";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.strokeStyle = "#facc15";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 8, 12, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+
+      ctx.fillStyle = "#fed7aa";
+      ctx.beginPath();
+      ctx.roundRect(-21, -34, 42, 40, 16);
+      ctx.fill();
+      ctx.strokeStyle = "#9a3412";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = "#18181b";
+      ctx.beginPath();
+      ctx.ellipse(0, -33, 23, 10, 0, Math.PI, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "#18181b";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-14, -22);
+      ctx.lineTo(-4, -19);
+      ctx.moveTo(14, -22);
+      ctx.lineTo(4, -19);
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(-8, -15, 5, 0, Math.PI * 2);
+      ctx.arc(8, -15, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.arc(-8, -15, 2.5, 0, Math.PI * 2);
+      ctx.arc(8, -15, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(0, -5, 11, 0, Math.PI);
+      ctx.fill();
+      ctx.strokeStyle = "#18181b";
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawChingum(x, y) {
+      ctx.save();
+      ctx.translate(x, y);
+
+      ctx.strokeStyle = "rgba(239, 68, 68, 0.75)";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(0, 0, 52, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = "#ca8a04";
+      ctx.beginPath();
+      ctx.roundRect(-28, 6, 56, 40, 10);
+      ctx.fill();
+      ctx.strokeStyle = "#713f12";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      ctx.fillStyle = "#451a03";
+      ctx.fillRect(-27, 28, 54, 7);
+      ctx.fillStyle = "#facc15";
+      ctx.fillRect(-6, 27, 12, 9);
+
+      ctx.fillStyle = "#fdba74";
+      ctx.beginPath();
+      ctx.arc(0, -18, 24, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#9a3412";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = "#a16207";
+      ctx.beginPath();
+      ctx.ellipse(0, -38, 28, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#422006";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = "#111827";
+      ctx.beginPath();
+      ctx.ellipse(0, -31, 22, 5, 0, 0, Math.PI);
+      ctx.fill();
+
+      ctx.fillStyle = "#facc15";
+      ctx.beginPath();
+      ctx.arc(0, -39, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.roundRect(-17, -24, 15, 9, 3);
+      ctx.roundRect(2, -24, 15, 9, 3);
+      ctx.fill();
+      ctx.strokeStyle = "#facc15";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-2, -20);
+      ctx.lineTo(2, -20);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#18181b";
+      ctx.lineWidth = 5;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(0, -10);
+      ctx.quadraticCurveTo(-16, -12, -24, -19);
+      ctx.moveTo(0, -10);
+      ctx.quadraticCurveTo(16, -12, 24, -19);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = "#232a3b";
+      ctx.fillRect(90, 0, 540, canvas.height);
+
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.25)";
+      ctx.lineWidth = 6;
+      ctx.setLineDash([60, 60]);
+      ctx.lineDashOffset = -stripeOffset;
+
+      [270, 450].forEach((dividerX) => {
+        ctx.beginPath();
+        ctx.moveTo(dividerX, 0);
+        ctx.lineTo(dividerX, canvas.height);
+        ctx.stroke();
+      });
+
+      ctx.setLineDash([]);
+
+      johns.forEach((j) => drawJohn(j.x, j.y));
+      chingums.forEach((ch) => drawChingum(ch.x, ch.y));
+      drawMotu(player.x, player.y);
+    }
+
+    let lastTime = performance.now();
+    function loop(now) {
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+
+      update(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    renderShop();
+    updateHud();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
